@@ -59,7 +59,7 @@ final class PdfInvoiceGenerator implements InvoiceDocumentGenerator {
           ],
         ],
         footer: (_) => pw.Text(
-          'RC : ${shop.rc} · NIF : ${shop.nif} · NIS : ${shop.nis} · AI : ${shop.ai}',
+          shop.legalLine,
           style: const pw.TextStyle(fontSize: 9, color: PdfColors.grey700),
         ),
       ),
@@ -77,6 +77,7 @@ final class PdfInvoiceGenerator implements InvoiceDocumentGenerator {
           children: [
             pw.Text(shop.name, style: pw.TextStyle(fontSize: 18, fontWeight: pw.FontWeight.bold)),
             pw.Text(shop.address, style: const pw.TextStyle(fontSize: 10)),
+            pw.Text('Tél : ${shop.phone}', style: const pw.TextStyle(fontSize: 10)),
           ],
         ),
         pw.Column(

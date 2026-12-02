@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:intl/date_symbol_data_local.dart';
 
 import 'core/theme/app_theme.dart';
 import 'core/widgets/home_shell.dart';
+import 'features/shop/presentation/cubit/shop_profile_cubit.dart';
+import 'features/shop/presentation/pages/shop_setup_page.dart';
 import 'injection_container.dart';
 
 Future<void> main() async {
@@ -18,7 +21,10 @@ class StockDzApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    // Above the Navigator, so every pushed page can read the shop profile too.
+    return BlocProvider.value(
+      value: sl<ShopProfileCubit>()..load(),
+      child: MaterialApp(
       title: 'Stock DZ',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.light(),
@@ -30,7 +36,25 @@ class StockDzApp extends StatelessWidget {
         GlobalWidgetsLocalizations.delegate,
         GlobalCupertinoLocalizations.delegate,
       ],
-      home: const HomeShell(),
+      home: const _AppGate(),
+      ),
+    );
+  }
+}
+
+/// Shows the first-run setup until the owner has entered the shop's identity.
+class _AppGate extends StatelessWidget {
+  const _AppGate();
+
+  @override
+  Widget build(BuildContext context) {
+    return BlocBuilder<ShopProfileCubit, ShopProfileState>(
+      buildWhen: (a, b) => a.loaded != b.loaded || (a.profile == null) != (b.profile == null),
+      builder: (context, state) {
+        if (!state.loaded) return const Scaffold(body: Center(child: CircularProgressIndicator()));
+        if (state.profile == null) return const ShopSetupPage(onboarding: true);
+        return const HomeShell();
+      },
     );
   }
 }

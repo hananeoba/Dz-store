@@ -32,9 +32,23 @@ jobs:
       # Camera (barcode scanner) + tel: queries (call button).
       - name: Patch AndroidManifest
         run: |
-          f=android/app/src/main/AndroidManifest.xml
-          grep -q 'android.permission.CAMERA' $f || sed -i 's|<application|<uses-permission android:name="android.permission.CAMERA"/>\n    <application|' $f
-          grep -q 'scheme="tel"' $f || sed -i 's|</manifest>|    <queries><intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent></queries>\n</manifest>|' $f
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p).read()
+          if 'android.permission.CAMERA' not in s:
+              s = s.replace('<application',
+                  '<uses-permission android:name="android.permission.CAMERA"/>\n'
+                  '    <uses-feature android:name="android.hardware.camera" android:required="false"/>\n'
+                  '    <application', 1)
+          if 'scheme="tel"' not in s:
+              intent = '<intent><action android:name="android.intent.action.DIAL"/><data android:scheme="tel"/></intent>'
+              if '<queries>' in s:
+                  s = s.replace('<queries>', '<queries>\n        ' + intent, 1)
+              else:
+                  s = s.replace('</manifest>', '    <queries>' + intent + '</queries>\n</manifest>', 1)
+          open(p, 'w').write(s)
+          print(s)
+          PY
 
       - run: flutter pub get
       - run: flutter analyze

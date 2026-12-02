@@ -121,3 +121,9 @@ flutter test
 ```
 
 Send me the first analyzer errors and I will fix them.
+
+## Shop profile
+
+On first launch the app asks the owner for the shop name, their name, phone and
+address (RC / NIF / NIS / AI optional). It is stored in SQLite (`shop_profile`,
+single row), printed on invoices and editable from the gear icon on the home screen.

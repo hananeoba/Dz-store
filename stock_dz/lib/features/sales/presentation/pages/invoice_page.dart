@@ -1,9 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:printing/printing.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../injection_container.dart';
+import '../../../shop/presentation/cubit/shop_profile_cubit.dart';
 import '../../domain/entities/invoice.dart';
 import '../../domain/services/amount_in_words.dart';
 import '../../domain/services/invoice_document_generator.dart';
@@ -16,7 +18,7 @@ class InvoicePage extends StatelessWidget {
 
   Future<void> _share(BuildContext context) async {
     try {
-      final bytes = await sl<InvoiceDocumentGenerator>().generate(invoice, defaultShopProfile);
+      final bytes = await sl<InvoiceDocumentGenerator>().generate(invoice, context.read<ShopProfileCubit>().state.profile!);
       await Printing.sharePdf(bytes: bytes, filename: '${invoice.number}.pdf');
     } on Object {
       if (context.mounted) showMessage(context, 'Impossible de générer le PDF.');
@@ -25,7 +27,7 @@ class InvoicePage extends StatelessWidget {
 
   Future<void> _print(BuildContext context) async {
     try {
-      final bytes = await sl<InvoiceDocumentGenerator>().generate(invoice, defaultShopProfile);
+      final bytes = await sl<InvoiceDocumentGenerator>().generate(invoice, context.read<ShopProfileCubit>().state.profile!);
       await Printing.layoutPdf(name: invoice.number, onLayout: (_) async => bytes);
     } on Object {
       if (context.mounted) showMessage(context, 'Impossible d\'imprimer.');
@@ -36,6 +38,7 @@ class InvoicePage extends StatelessWidget {
   Widget build(BuildContext context) {
     final words = sl<AmountInWords>().convert(invoice.totalTtc);
     final paid = invoice.isFullyPaid;
+    final shop = context.read<ShopProfileCubit>().state.profile!;
 
     return Scaffold(
       appBar: AppBar(title: Text('Facture ${invoice.number}', style: const TextStyle(fontWeight: FontWeight.w800))),
@@ -50,13 +53,13 @@ class InvoicePage extends StatelessWidget {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Expanded(child: Text(defaultShopProfile.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
+                    Expanded(child: Text(shop.name, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.w800))),
                     paid ? const StatusBadge.green('Payée') : const StatusBadge.amber('Reste à payer'),
                   ],
                 ),
-                Text(defaultShopProfile.address, style: const TextStyle(color: AppColors.muted)),
-                Text('RC ${defaultShopProfile.rc} · NIF ${defaultShopProfile.nif}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
-                Text('NIS ${defaultShopProfile.nis} · AI ${defaultShopProfile.ai}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                Text(shop.address, style: const TextStyle(color: AppColors.muted)),
+                Text('Tél : ${shop.phone}', style: const TextStyle(fontSize: 12, color: AppColors.muted)),
+                if (shop.legalLine.isNotEmpty) Text(shop.legalLine, style: const TextStyle(fontSize: 12, color: AppColors.muted)),
                 const Divider(height: 28),
                 Text('Date : ${formatDate(invoice.issuedAt)}'),
                 Text('Client : ${invoice.customerName}', style: const TextStyle(fontWeight: FontWeight.w700)),

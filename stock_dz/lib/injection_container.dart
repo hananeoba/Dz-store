@@ -33,12 +33,16 @@ import 'features/purchase/domain/usecases/purchase_stock.dart';
 import 'features/sales/data/french_amount_in_words.dart';
 import 'features/sales/data/pdf_invoice_generator.dart';
 import 'features/sales/data/sqlite_sale_repository.dart';
-import 'features/sales/domain/entities/shop_profile.dart';
 import 'features/sales/domain/repositories/sale_repository.dart';
 import 'features/sales/domain/services/amount_in_words.dart';
 import 'features/sales/domain/services/invoice_document_generator.dart';
 import 'features/sales/domain/usecases/sell_products.dart';
 import 'features/sales/presentation/cubit/sale_cubit.dart';
+import 'features/shop/data/sqlite_shop_profile_repository.dart';
+import 'features/shop/domain/repositories/shop_profile_repository.dart';
+import 'features/shop/domain/usecases/get_shop_profile.dart';
+import 'features/shop/domain/usecases/save_shop_profile.dart';
+import 'features/shop/presentation/cubit/shop_profile_cubit.dart';
 import 'features/stock/data/sqlite_product_repository.dart';
 import 'features/stock/domain/repositories/product_repository.dart';
 import 'features/stock/domain/usecases/add_product.dart';
@@ -57,6 +61,7 @@ void configureDependencies() {
     ..registerLazySingleton<PurchaseRepository>(() => SqlitePurchaseRepository(sl()))
     ..registerLazySingleton<SaleRepository>(() => SqliteSaleRepository(sl()))
     ..registerLazySingleton<ClientRepository>(() => SqliteClientRepository(sl()))
+    ..registerLazySingleton<ShopProfileRepository>(() => SqliteShopProfileRepository(sl()))
     // One class implements the three small debt interfaces.
     ..registerLazySingleton(() => SqliteDebtRepository(sl()))
     ..registerLazySingleton<ClientBalanceReader>(() => sl<SqliteDebtRepository>())
@@ -75,12 +80,16 @@ void configureDependencies() {
     ..registerFactory(() => GetClientSummaries(sl()))
     ..registerFactory(() => GetClientHistory(sl()))
     ..registerFactory(() => RecordRepayment(sl()))
+    ..registerFactory(() => GetShopProfile(sl()))
+    ..registerFactory(() => SaveShopProfile(sl()))
     ..registerFactory(() => GetProducts(sl()))
     ..registerFactory(() => GetClients(sl()))
     ..registerFactory(() => GetOpenInvoices(sl()))
     ..registerFactory(() => GetRecentInvoices(sl()))
     ..registerFactory(() => GetDashboardStats(products: sl(), sales: sl(), ledger: sl()))
     // Presentation
+    // App-wide: one shared instance, provided at the root of the widget tree.
+    ..registerLazySingleton(() => ShopProfileCubit(sl(), sl()))
     ..registerFactory(() => DashboardCubit(sl()))
     ..registerFactory(() => ProductsCubit(sl()))
     ..registerFactory(() => AddProductCubit(sl(), sl()))
@@ -96,13 +105,3 @@ void configureDependencies() {
       (clientId, _) => RepaymentCubit(sl(), sl(), clientId),
     );
 }
-
-/// TODO(shop): load this from a settings screen / local storage.
-const defaultShopProfile = ShopProfile(
-  name: 'Épicerie El Amel',
-  address: 'Alger',
-  rc: '[N° RC]',
-  nif: '[N° NIF]',
-  nis: '[N° NIS]',
-  ai: '[N° AI]',
-);

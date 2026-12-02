@@ -7,6 +7,8 @@ import '../../../../core/widgets/app_tab.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../injection_container.dart';
 import '../../../purchase/presentation/pages/purchase_page.dart';
+import '../../../shop/presentation/cubit/shop_profile_cubit.dart';
+import '../../../shop/presentation/pages/shop_setup_page.dart';
 import '../../../stock/presentation/widgets/stock_badge.dart';
 import '../cubit/dashboard_cubit.dart';
 
@@ -48,7 +50,22 @@ class _DashboardView extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(defaultShopProfile.name, style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+                      Row(
+                        children: [
+                          Expanded(
+                            child: Text(
+                              context.select((ShopProfileCubit c) => c.state.profile?.name ?? ''),
+                              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+                            ),
+                          ),
+                          IconButton(
+                            tooltip: 'Mon commerce',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.settings_outlined, size: 22, color: Colors.white),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const ShopSetupPage())),
+                          ),
+                        ],
+                      ),
                       const SizedBox(height: 6),
                       const Text('Tableau de bord', style: TextStyle(fontSize: 26, fontWeight: FontWeight.w800)),
                       Text(DateFormat('EEEE d MMMM y', 'fr').format(DateTime.now()), style: const TextStyle(fontSize: 13)),

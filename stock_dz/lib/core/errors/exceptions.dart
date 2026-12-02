@@ -60,3 +60,7 @@ final class CreditLimitExceededException extends DomainException {
   final Money limit;
   final Money projectedBalance;
 }
+
+final class InvalidShopProfileException extends DomainException {
+  const InvalidShopProfileException(super.message);
+}

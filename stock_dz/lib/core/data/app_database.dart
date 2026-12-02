@@ -15,9 +15,12 @@ final class AppDatabase {
     final path = join(await getDatabasesPath(), 'stock_dz.db');
     return openDatabase(
       path,
-      version: 1,
+      version: 2,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
+      onUpgrade: (db, oldVersion, _) async {
+        if (oldVersion < 2) await _createShopProfile(db);
+      },
     );
   }
 
@@ -88,6 +91,23 @@ final class AppDatabase {
         product_id TEXT NOT NULL REFERENCES products(id),
         quantity INTEGER NOT NULL,
         unit_cost INTEGER NOT NULL
+      )''');
+    await _createShopProfile(db);
+  }
+
+  /// Single-row table (`id = 1`): the shop's identity, entered by its owner.
+  static Future<void> _createShopProfile(Database db) async {
+    await db.execute('''
+      CREATE TABLE shop_profile (
+        id INTEGER PRIMARY KEY CHECK (id = 1),
+        name TEXT NOT NULL,
+        owner_name TEXT NOT NULL,
+        phone TEXT NOT NULL,
+        address TEXT NOT NULL,
+        rc TEXT NOT NULL DEFAULT '',
+        nif TEXT NOT NULL DEFAULT '',
+        nis TEXT NOT NULL DEFAULT '',
+        ai TEXT NOT NULL DEFAULT ''
       )''');
   }
 }
