@@ -1,0 +1,108 @@
+import 'package:get_it/get_it.dart';
+
+import 'core/data/app_database.dart';
+import 'core/data/microsecond_id_generator.dart';
+import 'core/domain/id_generator.dart';
+import 'features/clients/data/sqlite_client_repository.dart';
+import 'features/clients/data/sqlite_debt_repository.dart';
+import 'features/clients/domain/repositories/client_balance_reader.dart';
+import 'features/clients/domain/repositories/client_ledger_reader.dart';
+import 'features/clients/domain/repositories/client_repository.dart';
+import 'features/clients/domain/repositories/repayment_repository.dart';
+import 'features/clients/domain/usecases/add_client.dart';
+import 'features/clients/domain/usecases/get_client_history.dart';
+import 'features/clients/domain/usecases/get_client_summaries.dart';
+import 'features/clients/domain/usecases/get_clients.dart';
+import 'features/clients/domain/usecases/get_open_invoices.dart';
+import 'features/clients/presentation/cubit/add_client_cubit.dart';
+import 'features/clients/presentation/cubit/client_detail_cubit.dart';
+import 'features/clients/presentation/cubit/clients_cubit.dart';
+import 'features/clients/presentation/cubit/repayment_cubit.dart';
+import 'features/dashboard/domain/usecases/get_dashboard_stats.dart';
+import 'features/dashboard/presentation/cubit/dashboard_cubit.dart';
+import 'features/purchase/presentation/cubit/purchase_cubit.dart';
+import 'features/sales/domain/usecases/get_recent_invoices.dart';
+import 'features/sales/presentation/cubit/invoices_cubit.dart';
+import 'features/stock/domain/usecases/get_products.dart';
+import 'features/stock/presentation/cubit/add_product_cubit.dart';
+import 'features/stock/presentation/cubit/products_cubit.dart';
+import 'features/clients/domain/usecases/record_repayment.dart';
+import 'features/purchase/data/sqlite_purchase_repository.dart';
+import 'features/purchase/domain/repositories/purchase_repository.dart';
+import 'features/purchase/domain/usecases/purchase_stock.dart';
+import 'features/sales/data/french_amount_in_words.dart';
+import 'features/sales/data/pdf_invoice_generator.dart';
+import 'features/sales/data/sqlite_sale_repository.dart';
+import 'features/sales/domain/entities/shop_profile.dart';
+import 'features/sales/domain/repositories/sale_repository.dart';
+import 'features/sales/domain/services/amount_in_words.dart';
+import 'features/sales/domain/services/invoice_document_generator.dart';
+import 'features/sales/domain/usecases/sell_products.dart';
+import 'features/sales/presentation/cubit/sale_cubit.dart';
+import 'features/stock/data/sqlite_product_repository.dart';
+import 'features/stock/domain/repositories/product_repository.dart';
+import 'features/stock/domain/usecases/add_product.dart';
+
+final sl = GetIt.instance;
+
+/// Composition root: the only place that knows which implementation is
+/// plugged behind each abstraction (dependency inversion).
+void configureDependencies() {
+  sl
+    // Infrastructure
+    ..registerLazySingleton(AppDatabase.new)
+    ..registerLazySingleton<IdGenerator>(() => const MicrosecondIdGenerator())
+    // Repositories (abstraction → implementation)
+    ..registerLazySingleton<ProductRepository>(() => SqliteProductRepository(sl()))
+    ..registerLazySingleton<PurchaseRepository>(() => SqlitePurchaseRepository(sl()))
+    ..registerLazySingleton<SaleRepository>(() => SqliteSaleRepository(sl()))
+    ..registerLazySingleton<ClientRepository>(() => SqliteClientRepository(sl()))
+    // One class implements the three small debt interfaces.
+    ..registerLazySingleton(() => SqliteDebtRepository(sl()))
+    ..registerLazySingleton<ClientBalanceReader>(() => sl<SqliteDebtRepository>())
+    ..registerLazySingleton<ClientLedgerReader>(() => sl<SqliteDebtRepository>())
+    ..registerLazySingleton<RepaymentRepository>(() => sl<SqliteDebtRepository>())
+    // Services
+    ..registerLazySingleton<AmountInWords>(() => const FrenchAmountInWords())
+    ..registerLazySingleton<InvoiceDocumentGenerator>(
+      () => PdfInvoiceGenerator(amountInWords: sl()),
+    )
+    // Use cases
+    ..registerFactory(() => AddProduct(sl()))
+    ..registerFactory(() => PurchaseStock(sl()))
+    ..registerFactory(() => SellProducts(products: sl(), sales: sl(), balances: sl()))
+    ..registerFactory(() => AddClient(sl(), sl()))
+    ..registerFactory(() => GetClientSummaries(sl()))
+    ..registerFactory(() => GetClientHistory(sl()))
+    ..registerFactory(() => RecordRepayment(sl()))
+    ..registerFactory(() => GetProducts(sl()))
+    ..registerFactory(() => GetClients(sl()))
+    ..registerFactory(() => GetOpenInvoices(sl()))
+    ..registerFactory(() => GetRecentInvoices(sl()))
+    ..registerFactory(() => GetDashboardStats(products: sl(), sales: sl(), ledger: sl()))
+    // Presentation
+    ..registerFactory(() => DashboardCubit(sl()))
+    ..registerFactory(() => ProductsCubit(sl()))
+    ..registerFactory(() => AddProductCubit(sl(), sl()))
+    ..registerFactory(() => PurchaseCubit(sl(), sl()))
+    ..registerFactory(() => SaleCubit(sl(), sl(), sl()))
+    ..registerFactory(() => InvoicesCubit(sl()))
+    ..registerFactory(() => ClientsCubit(sl()))
+    ..registerFactory(() => AddClientCubit(sl()))
+    ..registerFactoryParam<ClientDetailCubit, String, void>(
+      (clientId, _) => ClientDetailCubit(sl(), sl(), clientId),
+    )
+    ..registerFactoryParam<RepaymentCubit, String, void>(
+      (clientId, _) => RepaymentCubit(sl(), sl(), clientId),
+    );
+}
+
+/// TODO(shop): load this from a settings screen / local storage.
+const defaultShopProfile = ShopProfile(
+  name: 'Épicerie El Amel',
+  address: 'Alger',
+  rc: '[N° RC]',
+  nif: '[N° NIF]',
+  nis: '[N° NIS]',
+  ai: '[N° AI]',
+);
