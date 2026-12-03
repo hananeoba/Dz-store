@@ -15,11 +15,12 @@ final class AppDatabase {
     final path = join(await getDatabasesPath(), 'stock_dz.db');
     return openDatabase(
       path,
-      version: 2,
+      version: 3,
       onConfigure: (db) => db.execute('PRAGMA foreign_keys = ON'),
       onCreate: _createSchema,
       onUpgrade: (db, oldVersion, _) async {
         if (oldVersion < 2) await _createShopProfile(db);
+        if (oldVersion < 3) await _addInvoiceLineCost(db);
       },
     );
   }
@@ -68,7 +69,8 @@ final class AppDatabase {
         product_name TEXT NOT NULL,
         unit_price_ht INTEGER NOT NULL,
         quantity INTEGER NOT NULL,
-        vat_percent INTEGER NOT NULL
+        vat_percent INTEGER NOT NULL,
+        unit_cost INTEGER NOT NULL DEFAULT 0
       )''');
     await db.execute('''
       CREATE TABLE payments (
@@ -93,6 +95,16 @@ final class AppDatabase {
         unit_cost INTEGER NOT NULL
       )''');
     await _createShopProfile(db);
+  }
+
+  /// v3: remember the purchase price on each sold line so the daily profit is
+  /// exact. Lines sold before this version get the product's current price.
+  static Future<void> _addInvoiceLineCost(Database db) async {
+    await db.execute('ALTER TABLE invoice_lines ADD COLUMN unit_cost INTEGER NOT NULL DEFAULT 0');
+    await db.execute('''
+      UPDATE invoice_lines SET unit_cost = COALESCE(
+        (SELECT purchase_price FROM products WHERE products.id = invoice_lines.product_id), 0)
+    ''');
   }
 
   /// Single-row table (`id = 1`): the shop's identity, entered by its owner.

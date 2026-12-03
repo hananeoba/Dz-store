@@ -3,8 +3,10 @@ import '../../../core/data/date_codec.dart';
 import '../../../core/domain/money.dart';
 import '../../../core/domain/payment_method.dart';
 import '../../../core/errors/exceptions.dart';
+import '../../clients/data/repayment_writer.dart';
 import '../../clients/domain/entities/client.dart';
 import '../../stock/domain/entities/product.dart';
+import '../domain/entities/debt_settlement.dart';
 import '../domain/entities/invoice.dart';
 import '../domain/repositories/sale_repository.dart';
 
@@ -26,10 +28,14 @@ final class SqliteSaleRepository implements SaleRepository {
   }
 
   @override
-  Future<void> save(Invoice invoice) async {
+  Future<void> save(Invoice invoice, {DebtSettlement? settlement}) async {
     final db = await _database.instance;
 
     await db.transaction((txn) async {
+      if (settlement != null) {
+        await writeRepayment(txn, settlement.repayment, settlement.allocations);
+      }
+
       await txn.insert('invoices', {
         'number': invoice.number,
         'issued_at': invoice.issuedAt.toIso8601String(),
@@ -50,6 +56,7 @@ final class SqliteSaleRepository implements SaleRepository {
           'unit_price_ht': line.unitPriceHt.centimes,
           'quantity': line.quantity,
           'vat_percent': line.vatRate.percent,
+          'unit_cost': line.unitCost.centimes,
         });
 
         // The WHERE clause guards against a concurrent sale emptying the
@@ -141,6 +148,7 @@ final class SqliteSaleRepository implements SaleRepository {
             unitPriceHt: Money.centimes(line['unit_price_ht']! as int),
             quantity: line['quantity']! as int,
             vatRate: VatRate.values.firstWhere((rate) => rate.percent == line['vat_percent']),
+            unitCost: Money.centimes(line['unit_cost']! as int),
           ),
       ],
     );

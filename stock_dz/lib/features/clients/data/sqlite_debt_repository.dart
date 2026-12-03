@@ -1,13 +1,13 @@
 import '../../../core/data/app_database.dart';
 import '../../../core/data/date_codec.dart';
 import '../../../core/domain/money.dart';
-import '../../../core/errors/exceptions.dart';
 import '../domain/entities/client_summary.dart';
 import '../domain/entities/ledger_entry.dart';
 import '../domain/entities/repayment.dart';
 import '../domain/repositories/client_balance_reader.dart';
 import '../domain/repositories/client_ledger_reader.dart';
 import '../domain/repositories/repayment_repository.dart';
+import 'repayment_writer.dart';
 import 'sqlite_client_repository.dart';
 
 /// One class, three small interfaces. Debt is never stored as a separate
@@ -109,27 +109,6 @@ final class SqliteDebtRepository
   Future<void> save(Repayment repayment, List<Allocation> allocations) async {
     final db = await _database.instance;
 
-    await db.transaction((txn) async {
-      await txn.insert('payments', {
-        'client_id': repayment.clientId,
-        'amount': repayment.amount.centimes,
-        'method': repayment.method.name,
-        'paid_at': repayment.paidAt.toIso8601String(),
-      });
-
-      for (final allocation in allocations) {
-        final cents = allocation.amount.centimes;
-        // The guard refuses to pay an invoice more than it is worth.
-        final updated = await txn.rawUpdate(
-          'UPDATE invoices SET amount_paid = amount_paid + ? '
-          'WHERE number = ? AND amount_paid + ? <= total_ttc',
-          [cents, allocation.invoiceNumber, cents],
-        );
-        if (updated == 0) {
-          // Throwing rolls back the whole transaction.
-          throw const InvalidPaymentException('La dette a changé, réessayez.');
-        }
-      }
-    });
+    await db.transaction((txn) => writeRepayment(txn, repayment, allocations));
   }
 }

@@ -1,4 +1,5 @@
 import '../../../../core/domain/money.dart';
+import '../entities/debt_settlement.dart';
 import '../entities/invoice.dart';
 
 abstract interface class SaleRepository {
@@ -6,8 +7,10 @@ abstract interface class SaleRepository {
   Future<String> nextInvoiceNumber();
 
   /// Saves the invoice and decreases the stock of every line, atomically.
-  /// Must throw `InsufficientStockException` if the stock changed meanwhile.
-  Future<void> save(Invoice invoice);
+  /// When [settlement] is given, the payment of old debts is saved in the same
+  /// transaction. Must throw `InsufficientStockException` if the stock changed
+  /// meanwhile.
+  Future<void> save(Invoice invoice, {DebtSettlement? settlement});
 
   /// Sum of the invoices (TTC) issued during the calendar day of [day].
   Future<Money> totalSoldOn(DateTime day);

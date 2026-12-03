@@ -1,6 +1,45 @@
 import 'package:flutter/material.dart';
 import 'package:mobile_scanner/mobile_scanner.dart';
 
+/// Camera set-up shared by every scanner screen: back camera, common retail codes.
+MobileScannerController createRetailScanner() => MobileScannerController(
+      facing: CameraFacing.back,
+      detectionSpeed: DetectionSpeed.noDuplicates,
+      formats: const [
+        BarcodeFormat.ean13,
+        BarcodeFormat.ean8,
+        BarcodeFormat.upcA,
+        BarcodeFormat.upcE,
+        BarcodeFormat.code128,
+        BarcodeFormat.code39,
+        BarcodeFormat.qrCode,
+      ],
+    );
+
+/// Dialog to type a barcode when the camera cannot read it. Null if cancelled.
+Future<String?> askBarcodeByHand(BuildContext context) async {
+  final input = TextEditingController();
+  final code = await showDialog<String>(
+    context: context,
+    builder: (context) => AlertDialog(
+      title: const Text('Saisir le code-barres'),
+      content: TextField(
+        controller: input,
+        autofocus: true,
+        keyboardType: TextInputType.number,
+        decoration: const InputDecoration(hintText: '6130000000000'),
+        onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
+      ),
+      actions: [
+        TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annuler')),
+        FilledButton(onPressed: () => Navigator.of(context).pop(input.text.trim()), child: const Text('Valider')),
+      ],
+    ),
+  );
+  input.dispose();
+  return (code == null || code.isEmpty) ? null : code;
+}
+
 /// Full-screen camera that returns the first barcode it reads
 /// (`Navigator.pop(context, code)`).
 ///
@@ -15,19 +54,7 @@ class BarcodeScannerPage extends StatefulWidget {
 }
 
 class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
-  final _controller = MobileScannerController(
-    facing: CameraFacing.back,
-    detectionSpeed: DetectionSpeed.noDuplicates,
-    formats: const [
-      BarcodeFormat.ean13,
-      BarcodeFormat.ean8,
-      BarcodeFormat.upcA,
-      BarcodeFormat.upcE,
-      BarcodeFormat.code128,
-      BarcodeFormat.code39,
-      BarcodeFormat.qrCode,
-    ],
-  );
+  final _controller = createRetailScanner();
   bool _handled = false;
 
   @override
@@ -53,26 +80,8 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   }
 
   Future<void> _typeCode() async {
-    final input = TextEditingController();
-    final code = await showDialog<String>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Saisir le code-barres'),
-        content: TextField(
-          controller: input,
-          autofocus: true,
-          keyboardType: TextInputType.number,
-          decoration: const InputDecoration(hintText: '6130000000000'),
-          onSubmitted: (v) => Navigator.of(context).pop(v.trim()),
-        ),
-        actions: [
-          TextButton(onPressed: () => Navigator.of(context).pop(), child: const Text('Annuler')),
-          FilledButton(onPressed: () => Navigator.of(context).pop(input.text.trim()), child: const Text('Valider')),
-        ],
-      ),
-    );
-    input.dispose();
-    if (code != null && code.isNotEmpty) _finish(code);
+    final code = await askBarcodeByHand(context);
+    if (code != null) _finish(code);
   }
 
   @override
@@ -90,7 +99,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
-            errorBuilder: (context, error, child) => _ScannerError(error: error, onType: _typeCode),
+            errorBuilder: (context, error, child) => ScannerErrorView(error: error, onType: _typeCode),
           ),
           Positioned(
             left: 16,
@@ -110,8 +119,8 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
   }
 }
 
-class _ScannerError extends StatelessWidget {
-  const _ScannerError({required this.error, required this.onType});
+class ScannerErrorView extends StatelessWidget {
+  const ScannerErrorView({required this.error, required this.onType});
 
   final MobileScannerException error;
   final VoidCallback onType;

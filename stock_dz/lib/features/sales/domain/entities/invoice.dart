@@ -17,6 +17,7 @@ final class InvoiceLine {
     required this.unitPriceHt,
     required this.quantity,
     required this.vatRate,
+    required this.unitCost,
   });
 
   final String productId;
@@ -24,6 +25,13 @@ final class InvoiceLine {
   final Money unitPriceHt;
   final int quantity;
   final VatRate vatRate;
+
+  /// Purchase price at the time of the sale, kept on the line so the profit of
+  /// a past day does not change when the purchase price is edited later.
+  final Money unitCost;
+
+  /// Profit on this line: selling price HT minus purchase price (TVA is not profit).
+  Money get profit => (unitPriceHt - unitCost) * quantity;
 
   Money get totalHt => unitPriceHt * quantity;
   Money get vatAmount => totalHt.percent(vatRate.percent);
@@ -66,6 +74,7 @@ final class Invoice {
   Money get subtotalHt => lines.map((line) => line.totalHt).total;
   Money get totalVat => lines.map((line) => line.vatAmount).total;
   Money get totalTtc => subtotalHt + totalVat;
+  Money get profit => lines.map((line) => line.profit).total;
 
   /// What the client still owes on this invoice.
   Money get balanceDue => totalTtc - amountPaid;

@@ -34,6 +34,8 @@ final class SaleState extends Equatable {
     this.paymentMode = PaymentMode.cash,
     this.paymentMethod = PaymentMethod.cash,
     this.client,
+    this.oldDebt = Money.zero,
+    this.oldDebtPayment,
     this.amountPaid,
     this.dueDate,
     this.status = SaleStatus.editing,
@@ -50,6 +52,12 @@ final class SaleState extends Equatable {
   final PaymentMode paymentMode;
   final PaymentMethod paymentMethod;
   final Client? client;
+
+  /// What the selected client already owed before this sale.
+  final Money oldDebt;
+
+  /// Extra money received now to pay that old debt (may exceed this invoice).
+  final Money? oldDebtPayment;
 
   /// Amount typed by the user; only meaningful for [PaymentMode.installment].
   final Money? amountPaid;
@@ -76,6 +84,13 @@ final class SaleState extends Equatable {
 
   bool get requiresClient => paymentMode != PaymentMode.cash;
 
+  Money get oldDebtPaid => client == null ? Money.zero : (oldDebtPayment ?? Money.zero);
+  bool get oldDebtPaymentTooHigh => oldDebtPaid > oldDebt;
+  Money get oldDebtRemaining => oldDebt - oldDebtPaid;
+
+  /// Everything the client hands over: this invoice's part + the old debt.
+  Money get totalReceived => paidNow + oldDebtPaid;
+
   bool get canSubmit {
     if (items.isEmpty || status == SaleStatus.submitting) return false;
     if (requiresClient && client == null) return false;
@@ -84,6 +99,7 @@ final class SaleState extends Equatable {
       return false;
     }
     if (balanceDue.isPositive && dueDate == null) return false;
+    if (oldDebtPaymentTooHigh) return false;
     return true;
   }
 
@@ -94,6 +110,10 @@ final class SaleState extends Equatable {
     PaymentMode? paymentMode,
     PaymentMethod? paymentMethod,
     Client? client,
+    bool clearClient = false,
+    Money? oldDebt,
+    Money? oldDebtPayment,
+    bool clearOldDebtPayment = false,
     Money? amountPaid,
     DateTime? dueDate,
     SaleStatus? status,
@@ -107,7 +127,9 @@ final class SaleState extends Equatable {
         items: items ?? this.items,
         paymentMode: paymentMode ?? this.paymentMode,
         paymentMethod: paymentMethod ?? this.paymentMethod,
-        client: client ?? this.client,
+        client: clearClient ? null : (client ?? this.client),
+        oldDebt: oldDebt ?? this.oldDebt,
+        oldDebtPayment: clearOldDebtPayment ? null : (oldDebtPayment ?? this.oldDebtPayment),
         amountPaid: amountPaid ?? this.amountPaid,
         dueDate: dueDate ?? this.dueDate,
         status: status ?? this.status,
@@ -124,6 +146,8 @@ final class SaleState extends Equatable {
         paymentMode,
         paymentMethod,
         client,
+        oldDebt,
+        oldDebtPayment,
         amountPaid,
         dueDate,
         status,

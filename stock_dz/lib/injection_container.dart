@@ -18,7 +18,11 @@ import 'features/clients/presentation/cubit/add_client_cubit.dart';
 import 'features/clients/presentation/cubit/client_detail_cubit.dart';
 import 'features/clients/presentation/cubit/clients_cubit.dart';
 import 'features/clients/presentation/cubit/repayment_cubit.dart';
+import 'features/dashboard/data/sqlite_day_report_reader.dart';
+import 'features/dashboard/domain/repositories/day_report_reader.dart';
 import 'features/dashboard/domain/usecases/get_dashboard_stats.dart';
+import 'features/dashboard/domain/usecases/get_day_report.dart';
+import 'features/dashboard/presentation/cubit/day_report_cubit.dart';
 import 'features/dashboard/presentation/cubit/dashboard_cubit.dart';
 import 'features/purchase/presentation/cubit/purchase_cubit.dart';
 import 'features/sales/domain/usecases/get_recent_invoices.dart';
@@ -61,6 +65,7 @@ void configureDependencies() {
     ..registerLazySingleton<PurchaseRepository>(() => SqlitePurchaseRepository(sl()))
     ..registerLazySingleton<SaleRepository>(() => SqliteSaleRepository(sl()))
     ..registerLazySingleton<ClientRepository>(() => SqliteClientRepository(sl()))
+    ..registerLazySingleton<DayReportReader>(() => SqliteDayReportReader(sl()))
     ..registerLazySingleton<ShopProfileRepository>(() => SqliteShopProfileRepository(sl()))
     // One class implements the three small debt interfaces.
     ..registerLazySingleton(() => SqliteDebtRepository(sl()))
@@ -75,7 +80,7 @@ void configureDependencies() {
     // Use cases
     ..registerFactory(() => AddProduct(sl()))
     ..registerFactory(() => PurchaseStock(sl()))
-    ..registerFactory(() => SellProducts(products: sl(), sales: sl(), balances: sl()))
+    ..registerFactory(() => SellProducts(products: sl(), sales: sl(), balances: sl(), repayments: sl()))
     ..registerFactory(() => AddClient(sl(), sl()))
     ..registerFactory(() => GetClientSummaries(sl()))
     ..registerFactory(() => GetClientHistory(sl()))
@@ -86,15 +91,17 @@ void configureDependencies() {
     ..registerFactory(() => GetClients(sl()))
     ..registerFactory(() => GetOpenInvoices(sl()))
     ..registerFactory(() => GetRecentInvoices(sl()))
+    ..registerFactory(() => GetDayReport(sl()))
     ..registerFactory(() => GetDashboardStats(products: sl(), sales: sl(), ledger: sl()))
     // Presentation
     // App-wide: one shared instance, provided at the root of the widget tree.
     ..registerLazySingleton(() => ShopProfileCubit(sl(), sl()))
     ..registerFactory(() => DashboardCubit(sl()))
+    ..registerFactory(() => DayReportCubit(sl()))
     ..registerFactory(() => ProductsCubit(sl()))
     ..registerFactory(() => AddProductCubit(sl(), sl()))
     ..registerFactory(() => PurchaseCubit(sl(), sl()))
-    ..registerFactory(() => SaleCubit(sl(), sl(), sl()))
+    ..registerFactory(() => SaleCubit(sl(), sl(), sl(), sl()))
     ..registerFactory(() => InvoicesCubit(sl()))
     ..registerFactory(() => ClientsCubit(sl()))
     ..registerFactory(() => AddClientCubit(sl()))

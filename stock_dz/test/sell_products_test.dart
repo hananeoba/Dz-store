@@ -2,8 +2,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:stock_dz/core/domain/money.dart';
 import 'package:stock_dz/core/errors/exceptions.dart';
 import 'package:stock_dz/features/clients/domain/entities/client.dart';
+import 'package:stock_dz/features/clients/domain/entities/repayment.dart';
 import 'package:stock_dz/features/clients/domain/repositories/client_balance_reader.dart';
+import 'package:stock_dz/features/clients/domain/repositories/repayment_repository.dart';
 import 'package:stock_dz/features/sales/data/french_amount_in_words.dart';
+import 'package:stock_dz/features/sales/domain/entities/debt_settlement.dart';
 import 'package:stock_dz/features/sales/domain/entities/invoice.dart';
 import 'package:stock_dz/features/sales/domain/repositories/sale_repository.dart';
 import 'package:stock_dz/features/sales/domain/usecases/sell_products.dart';
@@ -27,12 +30,16 @@ class _FakeProducts implements ProductRepository {
 
 class _FakeSales implements SaleRepository {
   final saved = <Invoice>[];
+  DebtSettlement? lastSettlement;
 
   @override
   Future<String> nextInvoiceNumber() async => 'FA-2026-0001';
 
   @override
-  Future<void> save(Invoice invoice) async => saved.add(invoice);
+  Future<void> save(Invoice invoice, {DebtSettlement? settlement}) async {
+    saved.add(invoice);
+    lastSettlement = settlement;
+  }
 
   @override
   Future<Money> totalSoldOn(DateTime day) async => Money.zero;
@@ -47,6 +54,17 @@ class _FakeBalances implements ClientBalanceReader {
 
   @override
   Future<Money> balanceOf(String clientId) async => balance;
+}
+
+class _FakeRepayments implements RepaymentRepository {
+  _FakeRepayments(this.open);
+  final List<OpenInvoice> open;
+
+  @override
+  Future<List<OpenInvoice>> openInvoices(String clientId) async => open;
+
+  @override
+  Future<void> save(Repayment repayment, List<Allocation> allocations) async {}
 }
 
 void main() {
@@ -74,12 +92,19 @@ void main() {
 
   late _FakeSales sales;
 
-  SellProducts build({Money balance = Money.zero}) {
+  // Two old unpaid invoices: 1 000 DA (older) and 500 DA.
+  final oldInvoices = [
+    OpenInvoice(number: 'FA-2026-0001', issuedAt: DateTime(2026, 10, 1), remaining: const Money.dinars(1000)),
+    OpenInvoice(number: 'FA-2026-0002', issuedAt: DateTime(2026, 10, 5), remaining: const Money.dinars(500)),
+  ];
+
+  SellProducts build({Money balance = Money.zero, List<OpenInvoice> open = const []}) {
     sales = _FakeSales();
     return SellProducts(
       products: _FakeProducts([oil]),
       sales: sales,
       balances: _FakeBalances(balance),
+      repayments: _FakeRepayments(open),
     );
   }
 
@@ -220,6 +245,75 @@ void main() {
       ));
 
       expect(invoice.balanceDue, const Money.dinars(2380));
+    });
+  });
+
+  group('old debt paid at the counter', () {
+    test('a payment bigger than the new bill goes to the oldest invoices first', () async {
+      // Bill 2 380 DA paid in full + 1 200 DA extra for the old debt.
+      final invoice = await build(open: oldInvoices)(SaleRequest(
+        items: twoBottles,
+        paymentMode: PaymentMode.cash,
+        client: karim,
+        oldDebtPayment: const Money.dinars(1200),
+      ));
+
+      expect(invoice.balanceDue, Money.zero);
+      final settlement = sales.lastSettlement!;
+      expect(settlement.repayment.amount, const Money.dinars(1200));
+      expect(settlement.repayment.clientId, 'c1');
+      expect(settlement.allocations.map((a) => a.invoiceNumber), ['FA-2026-0001', 'FA-2026-0002']);
+      expect(settlement.allocations.map((a) => a.amount), [const Money.dinars(1000), const Money.dinars(200)]);
+    });
+
+    test('no extra payment means no settlement', () async {
+      await build(open: oldInvoices)(const SaleRequest(items: twoBottles, paymentMode: PaymentMode.cash, client: karim));
+      expect(sales.lastSettlement, isNull);
+    });
+
+    test('rejects more than the client owes', () {
+      expect(
+        () => build(open: oldInvoices)(const SaleRequest(
+          items: twoBottles,
+          paymentMode: PaymentMode.cash,
+          client: karim,
+          oldDebtPayment: Money.dinars(1501),
+        )),
+        throwsA(isA<InvalidPaymentException>()),
+      );
+    });
+
+    test('needs a client', () {
+      expect(
+        () => build(open: oldInvoices)(const SaleRequest(
+          items: twoBottles,
+          paymentMode: PaymentMode.cash,
+          oldDebtPayment: Money.dinars(100),
+        )),
+        throwsA(isA<InvalidPaymentException>()),
+      );
+    });
+
+    test('the credit limit counts the debt that was just paid', () async {
+      // debt 1 000 − 500 paid + 2 380 new = 2 880 ≤ limit 3 000: no warning.
+      final invoice = await build(balance: const Money.dinars(1000), open: oldInvoices)(SaleRequest(
+        items: twoBottles,
+        paymentMode: PaymentMode.credit,
+        client: limitedKarim,
+        dueDate: dueDate,
+        oldDebtPayment: const Money.dinars(500),
+      ));
+      expect(invoice.balanceDue, const Money.dinars(2380));
+    });
+  });
+
+  group('profit', () {
+    test('is selling price HT minus purchase price, TVA excluded', () async {
+      final invoice = await build()(const SaleRequest(items: twoBottles, paymentMode: PaymentMode.cash));
+
+      // (1 000 − 900) × 2 bottles
+      expect(invoice.profit, const Money.dinars(200));
+      expect(invoice.lines.single.unitCost, const Money.dinars(900));
     });
   });
 

@@ -11,6 +11,7 @@ import '../../../shop/presentation/cubit/shop_profile_cubit.dart';
 import '../../../shop/presentation/pages/shop_setup_page.dart';
 import '../../../stock/presentation/widgets/stock_badge.dart';
 import '../cubit/dashboard_cubit.dart';
+import 'day_report_page.dart';
 
 /// Artboard 1 · Tableau de bord.
 class DashboardPage extends StatelessWidget {
@@ -87,7 +88,18 @@ class _DashboardView extends StatelessWidget {
                               child: Row(
                                 crossAxisAlignment: CrossAxisAlignment.stretch,
                                 children: [
-                                  Expanded(child: _StatCard('Ventes du jour', formatMoney(stats.salesToday), valueColor: AppColors.green)),
+                                  Expanded(
+                                    child: _StatCard(
+                                      'Ventes du jour',
+                                      formatMoney(stats.salesToday),
+                                      valueColor: AppColors.green,
+                                      caption: 'Voir le bénéfice ›',
+                                      onTap: () async {
+                                        await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const DayReportPage()));
+                                        cubit.load();
+                                      },
+                                    ),
+                                  ),
                                   const SizedBox(width: 12),
                                   Expanded(child: _StatCard('Valeur du stock', formatMoney(stats.stockValue))),
                                 ],

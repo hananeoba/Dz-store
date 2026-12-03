@@ -127,3 +127,9 @@ Send me the first analyzer errors and I will fix them.
 On first launch the app asks the owner for the shop name, their name, phone and
 address (RC / NIF / NIS / AI optional). It is stored in SQLite (`shop_profile`,
 single row), printed on invoices and editable from the gear icon on the home screen.
+
+## Point of sale, old credit and daily profit
+
+- **Scanner les produits** (Vente tab): the camera stays open and every barcode goes straight into the cart; the cart is shown under the camera. A search box also accepts a typed code, and a USB/Bluetooth barcode scanner works there too (it "types" the code and presses Enter).
+- **Ancien crédit**: when a client is selected, their previous debt is shown. The cashier can enter an amount larger than the new bill ("Régler l'ancien crédit"); it is spread over the oldest unpaid invoices first and saved in the same transaction as the sale.
+- **Ventes du jour → bénéfice**: tap the card on the home screen. Profit = selling price HT − purchase price, on what was sold that day. The purchase price is stored on each invoice line (database v3), so a later price change does not rewrite past profit. Lines sold before v3 use the product's current purchase price.

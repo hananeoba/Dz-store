@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_bloc/flutter_bloc.dart';
 import 'package:printing/printing.dart';
 
+import '../../../../core/domain/money.dart';
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../injection_container.dart';
@@ -12,9 +13,19 @@ import '../../domain/services/invoice_document_generator.dart';
 
 /// Artboard 6 · Facture. Shows the invoice and shares / prints the PDF.
 class InvoicePage extends StatelessWidget {
-  const InvoicePage({super.key, required this.invoice});
+  const InvoicePage({
+    super.key,
+    required this.invoice,
+    this.oldDebtPaid = Money.zero,
+    this.oldDebtLeft = Money.zero,
+  });
 
   final Invoice invoice;
+
+  /// Old debt paid at the same time as this sale (shown here only; the invoice
+  /// itself stays about this sale).
+  final Money oldDebtPaid;
+  final Money oldDebtLeft;
 
   Future<void> _share(BuildContext context) async {
     try {
@@ -45,6 +56,24 @@ class InvoicePage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
         children: [
+          if (oldDebtPaid.isPositive) ...[
+            AppCard(
+              color: AppColors.greenTint,
+              borderColor: AppColors.green,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text('Ancien crédit réglé : ${formatMoney(oldDebtPaid)}',
+                      style: const TextStyle(fontWeight: FontWeight.w800, color: AppColors.greenDark)),
+                  Text(
+                    oldDebtLeft.isPositive ? 'Il reste ${formatMoney(oldDebtLeft)} à payer sur les anciens crédits.' : "Le client n'a plus d'ancien crédit.",
+                    style: const TextStyle(fontSize: 12, color: AppColors.greenDark),
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+          ],
           AppCard(
             padding: const EdgeInsets.all(16),
             child: Column(
