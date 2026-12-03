@@ -99,7 +99,7 @@ class _BarcodeScannerPageState extends State<BarcodeScannerPage> {
           MobileScanner(
             controller: _controller,
             onDetect: _onDetect,
-            errorBuilder: (context, error, child) => ScannerErrorView(error: error, onType: _typeCode),
+            errorBuilder: (context, error) => ScannerErrorView(error: error, onType: _typeCode),
           ),
           Positioned(
             left: 16,

@@ -88,7 +88,7 @@ class _PosScannerPageState extends State<PosScannerPage> {
                 MobileScanner(
                   controller: _controller,
                   onDetect: _onDetect,
-                  errorBuilder: (context, error, child) => ScannerErrorView(error: error, onType: _typeCode),
+                  errorBuilder: (context, error) => ScannerErrorView(error: error, onType: _typeCode),
                 ),
                 if (_feedback != null)
                   Positioned(
