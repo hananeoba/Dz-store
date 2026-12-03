@@ -20,10 +20,13 @@ import 'pos_scanner_page.dart';
 
 /// Artboard 5 · Vente (Espèces / Crédit / Versement + nouveau client).
 class SalePage extends StatelessWidget {
-  const SalePage({super.key, this.initialClient});
+  const SalePage({super.key, this.initialClient, this.autoScan = false});
 
   /// Pre-selects a client (used from the client's page).
   final Client? initialClient;
+
+  /// Opens the camera right away (used by the widget's "Scanner" button).
+  final bool autoScan;
 
   @override
   Widget build(BuildContext context) {
@@ -38,13 +41,15 @@ class SalePage extends StatelessWidget {
         });
         return cubit;
       },
-      child: const _SaleView(),
+      child: _SaleView(autoScan: autoScan),
     );
   }
 }
 
 class _SaleView extends StatefulWidget {
-  const _SaleView();
+  const _SaleView({required this.autoScan});
+
+  final bool autoScan;
 
   @override
   State<_SaleView> createState() => _SaleViewState();
@@ -55,6 +60,16 @@ class _SaleViewState extends State<_SaleView> {
   final _oldDebtPaid = TextEditingController();
   final _search = TextEditingController();
   final _searchFocus = FocusNode();
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.autoScan) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) _scan();
+      });
+    }
+  }
 
   @override
   void dispose() {

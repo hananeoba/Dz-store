@@ -50,6 +50,10 @@ jobs:
           print(s)
           PY
 
+      # App name, launcher icon, home-screen widget (files in branding/android).
+      - name: Apply Stock DZ branding
+        run: python3 branding/apply_android_branding.py
+
       - run: flutter pub get
       - run: flutter analyze
         continue-on-error: true

@@ -19,6 +19,9 @@ import 'features/clients/presentation/cubit/client_detail_cubit.dart';
 import 'features/clients/presentation/cubit/clients_cubit.dart';
 import 'features/clients/presentation/cubit/repayment_cubit.dart';
 import 'features/dashboard/data/sqlite_day_report_reader.dart';
+import 'features/home_widget/data/method_channel_native.dart';
+import 'features/home_widget/domain/repositories/home_screen_widget.dart';
+import 'features/home_widget/domain/usecases/publish_widget_snapshot.dart';
 import 'features/dashboard/domain/repositories/day_report_reader.dart';
 import 'features/dashboard/domain/usecases/get_dashboard_stats.dart';
 import 'features/dashboard/domain/usecases/get_day_report.dart';
@@ -66,6 +69,10 @@ void configureDependencies() {
     ..registerLazySingleton<SaleRepository>(() => SqliteSaleRepository(sl()))
     ..registerLazySingleton<ClientRepository>(() => SqliteClientRepository(sl()))
     ..registerLazySingleton<DayReportReader>(() => SqliteDayReportReader(sl()))
+    ..registerLazySingleton(MethodChannelNative.new)
+    ..registerLazySingleton<HomeScreenWidget>(() => sl<MethodChannelNative>())
+    ..registerLazySingleton<LaunchActionSource>(() => sl<MethodChannelNative>())
+    ..registerFactory(() => PublishWidgetSnapshot(stats: sl(), dayReport: sl(), shop: sl(), widget: sl()))
     ..registerLazySingleton<ShopProfileRepository>(() => SqliteShopProfileRepository(sl()))
     // One class implements the three small debt interfaces.
     ..registerLazySingleton(() => SqliteDebtRepository(sl()))

@@ -3,6 +3,7 @@ import 'package:flutter_bloc/flutter_bloc.dart';
 
 import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_widgets.dart';
+import '../../../../core/widgets/brand_logo.dart';
 import '../../../sales/domain/entities/shop_profile.dart';
 import '../cubit/shop_profile_cubit.dart';
 
@@ -92,6 +93,13 @@ class _ShopSetupPageState extends State<ShopSetupPage> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 24),
           children: [
+            if (widget.onboarding) ...[
+              const SizedBox(height: 8),
+              const Center(child: BrandLogo(size: 88)),
+              const SizedBox(height: 8),
+              const Center(child: Text('Stock DZ', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800, color: AppColors.green))),
+              const SizedBox(height: 16),
+            ],
             if (widget.onboarding) ...[
               const Text('Configurons votre commerce', style: TextStyle(fontSize: 22, fontWeight: FontWeight.w800)),
               const SizedBox(height: 6),
