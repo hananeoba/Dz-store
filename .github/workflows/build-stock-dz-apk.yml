@@ -56,7 +56,7 @@ jobs:
       - run: flutter test
         continue-on-error: true
 
-      - run: flutter build apk --release
+      - run: flutter build apk --release --no-shrink
 
       - uses: actions/upload-artifact@v4
         with:
