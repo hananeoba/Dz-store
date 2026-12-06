@@ -3,6 +3,8 @@ import 'package:get_it/get_it.dart';
 import 'core/data/app_database.dart';
 import 'core/data/microsecond_id_generator.dart';
 import 'core/domain/id_generator.dart';
+import 'features/backup/data/sqlite_backup_service.dart';
+import 'features/backup/domain/backup_service.dart';
 import 'features/clients/data/sqlite_client_repository.dart';
 import 'features/clients/data/sqlite_debt_repository.dart';
 import 'features/clients/domain/repositories/client_balance_reader.dart';
@@ -73,6 +75,7 @@ void configureDependencies() {
     ..registerLazySingleton<HomeScreenWidget>(() => sl<MethodChannelNative>())
     ..registerLazySingleton<LaunchActionSource>(() => sl<MethodChannelNative>())
     ..registerFactory(() => PublishWidgetSnapshot(stats: sl(), dayReport: sl(), shop: sl(), widget: sl()))
+    ..registerLazySingleton<BackupService>(() => SqliteBackupService(sl()))
     ..registerLazySingleton<ShopProfileRepository>(() => SqliteShopProfileRepository(sl()))
     // One class implements the three small debt interfaces.
     ..registerLazySingleton(() => SqliteDebtRepository(sl()))

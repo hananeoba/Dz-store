@@ -11,8 +11,19 @@ final class AppDatabase {
 
   Future<Database> get instance async => _database ??= await _open();
 
+  /// Where the database file lives on the phone.
+  Future<String> get path async => join(await getDatabasesPath(), 'stock_dz.db');
+
+  /// Closes the connection; the next use of [instance] opens the file again
+  /// (used by "restore a backup", which swaps the file underneath).
+  Future<void> close() async {
+    final db = _database;
+    _database = null;
+    await db?.close();
+  }
+
   Future<Database> _open() async {
-    final path = join(await getDatabasesPath(), 'stock_dz.db');
+    final path = await this.path;
     return openDatabase(
       path,
       version: 3,

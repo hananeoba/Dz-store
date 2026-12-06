@@ -6,6 +6,7 @@ import '../../../../core/theme/app_colors.dart';
 import '../../../../core/widgets/app_tab.dart';
 import '../../../../core/widgets/app_widgets.dart';
 import '../../../../injection_container.dart';
+import '../../../backup/presentation/pages/backup_page.dart';
 import '../../../purchase/presentation/pages/purchase_page.dart';
 import '../../../shop/presentation/cubit/shop_profile_cubit.dart';
 import '../../../shop/presentation/pages/shop_setup_page.dart';
@@ -58,6 +59,12 @@ class _DashboardView extends StatelessWidget {
                               context.select((ShopProfileCubit c) => c.state.profile?.name ?? ''),
                               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
                             ),
+                          ),
+                          IconButton(
+                            tooltip: 'Sauvegarde',
+                            visualDensity: VisualDensity.compact,
+                            icon: const Icon(Icons.cloud_upload_outlined, size: 22, color: Colors.white),
+                            onPressed: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const BackupPage())),
                           ),
                           IconButton(
                             tooltip: 'Mon commerce',
